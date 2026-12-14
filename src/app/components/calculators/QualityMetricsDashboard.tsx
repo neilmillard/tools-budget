@@ -552,7 +552,7 @@ function CompanyDrillDown({ company, onClose }: { company: CompanyMetrics, onClo
             <div className="space-y-2">
               <h3 className="text-sm font-semibold text-slate-500 uppercase">Free Cash Flow</h3>
               <div className="h-48">
-                <Sparkline data={company.fcfHistory} label="FCF" color="#f59e0b" />
+                <Sparkline data={company.fcfHistory} label="FCF" color="#f59e0b" formatter={formatCompactAxisValue} />
               </div>
             </div>
           </div>
@@ -578,7 +578,20 @@ function MetricBadge({ label, value }: { label: string, value: string }) {
   );
 }
 
-function Sparkline({ data, label, color }: { data: number[], label: string, color: string }) {
+export function formatPercentAxisValue(val: number) {
+  return (val * 100).toFixed(0) + '%';
+}
+
+export function formatCompactAxisValue(val: number) {
+  const sign = val < 0 ? '-' : '';
+  const abs = Math.abs(val);
+  if (abs >= 1e9) return sign + (abs / 1e9).toFixed(1) + 'B';
+  if (abs >= 1e6) return sign + (abs / 1e6).toFixed(1) + 'M';
+  if (abs >= 1e3) return sign + (abs / 1e3).toFixed(1) + 'K';
+  return sign + abs.toFixed(0);
+}
+
+function Sparkline({ data, label, color, formatter = formatPercentAxisValue }: { data: number[], label: string, color: string, formatter?: (val: number) => string }) {
   if (!data || data.length === 0) {
     return <div className="h-full flex items-center justify-center text-slate-400 text-xs italic">No data available</div>;
   }
@@ -587,7 +600,7 @@ function Sparkline({ data, label, color }: { data: number[], label: string, colo
   const labels = chartData.map((_, i) => `Y-${chartData.length - 1 - i}`);
 
   return (
-    <Line 
+    <Line
       data={{
         labels,
         datasets: [{
@@ -609,11 +622,11 @@ function Sparkline({ data, label, color }: { data: number[], label: string, colo
         },
         scales: {
           x: { display: false },
-          y: { 
+          y: {
             grid: { color: '#f1f5f9' },
-            ticks: { 
+            ticks: {
               font: { size: 10 },
-              callback: (val) => typeof val === 'number' ? (val * 100).toFixed(0) + '%' : val 
+              callback: (val) => typeof val === 'number' ? formatter(val) : val
             }
           }
         }
