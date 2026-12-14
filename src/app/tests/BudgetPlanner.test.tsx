@@ -3,14 +3,37 @@ import "@testing-library/jest-dom";
 import BudgetPlanner from "@/app/components/calculators/BudgetPlanner";
 import {describe, test} from "@jest/globals";
 
-// Mock Chart.js to prevent rendering errors
+type DoughnutProps = { options: { maintainAspectRatio?: boolean, aspectRatio?: number } };
+let lastDoughnutProps: DoughnutProps | null = null;
+
+// Mock Chart.js to prevent rendering errors, and capture the props BudgetPlanner
+// passes to <Doughnut/> so we can inspect its aspect ratio per breakpoint.
 jest.mock("react-chartjs-2", () => ({
-    Doughnut: () => <div data-testid="mock-chart" />,
+    Doughnut: (props: DoughnutProps) => {
+        lastDoughnutProps = props;
+        return <div data-testid="mock-chart" />;
+    },
 }));
+
+function mockMatchMedia(matches: boolean) {
+    window.matchMedia = jest.fn().mockImplementation((query: string) => ({
+        matches,
+        media: query,
+        onchange: null,
+        addEventListener: jest.fn(),
+        removeEventListener: jest.fn(),
+        dispatchEvent: jest.fn(),
+    }));
+}
 
 // Mock window.history.replaceState to prevent test errors
 beforeAll(() => {
     global.window.history.replaceState = jest.fn();
+});
+
+beforeEach(() => {
+    lastDoughnutProps = null;
+    mockMatchMedia(false);
 });
 
 describe("BudgetPlanner Component", () => {
@@ -71,6 +94,26 @@ describe("BudgetPlanner Component", () => {
         const row = list.parentElement;
         expect(row?.className).toContain("flex-col");
         expect(row?.className).toContain("md:flex-row");
+        cleanup()
+    });
+
+    test("gives the doughnut a taller aspect ratio on mobile so the ring can use the full panel width", () => {
+        mockMatchMedia(true); // matches "(max-width: 767px)"
+        render(<BudgetPlanner />);
+        fireEvent.click(screen.getByText("Summary"));
+
+        expect(lastDoughnutProps?.options.maintainAspectRatio).toBe(true);
+        expect(lastDoughnutProps?.options.aspectRatio).toBeLessThan(1);
+        cleanup()
+    });
+
+    test("keeps the doughnut's original 1:1 aspect ratio from md up", () => {
+        mockMatchMedia(false); // does not match "(max-width: 767px)"
+        render(<BudgetPlanner />);
+        fireEvent.click(screen.getByText("Summary"));
+
+        expect(lastDoughnutProps?.options.maintainAspectRatio).toBe(true);
+        expect(lastDoughnutProps?.options.aspectRatio).toBe(1);
         cleanup()
     });
 });

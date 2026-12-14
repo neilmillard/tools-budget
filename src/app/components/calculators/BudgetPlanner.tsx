@@ -11,8 +11,16 @@ interface BudgetCategories {
   [key: string]: { [key: string]: string };
 }
 
+// Below this width the legend above the doughnut wraps onto several lines,
+// so a 1:1 aspect ratio leaves the ring shorter than the panel is wide.
+// A taller ratio gives the legend room without capping the ring's diameter.
+const MOBILE_BREAKPOINT_QUERY = "(max-width: 767px)";
+const MOBILE_DOUGHNUT_ASPECT_RATIO = 0.65;
+const DESKTOP_DOUGHNUT_ASPECT_RATIO = 1;
+
 export default function BudgetPlanner() {
   const [tab, setTab] = useState("income");
+  const [isMobile, setIsMobile] = useState(false);
   const [budget, setBudget] = useState<BudgetCategories>({
     income: { salary: "", partnerSalary: "", benefits: "", pension: "", other: "" },
     bills: { rent: "", electricity: "", gas: "", water: "", councilTax: "", internet: "", tvLicense: "" },
@@ -40,6 +48,15 @@ export default function BudgetPlanner() {
     const encodedData = btoa(JSON.stringify(budget));
     window.history.replaceState({}, "", `?data=${encodedData}`);
   }, [budget]);
+
+  useEffect(() => {
+    if (typeof window.matchMedia !== "function") return;
+    const mediaQuery = window.matchMedia(MOBILE_BREAKPOINT_QUERY);
+    const updateIsMobile = () => setIsMobile(mediaQuery.matches);
+    updateIsMobile();
+    mediaQuery.addEventListener("change", updateIsMobile);
+    return () => mediaQuery.removeEventListener("change", updateIsMobile);
+  }, []);
 
   const handleChange = (e: ChangeEvent<HTMLInputElement>, category: string) => {
 
@@ -117,7 +134,10 @@ export default function BudgetPlanner() {
                     </ul>
                   </div>
                   <div data-testid="budget-summary-chart" className="w-full md:w-8/12">
-                    <Doughnut data={data}/>
+                    <Doughnut data={data} options={{
+                      maintainAspectRatio: true,
+                      aspectRatio: isMobile ? MOBILE_DOUGHNUT_ASPECT_RATIO : DESKTOP_DOUGHNUT_ASPECT_RATIO,
+                    }}/>
                   </div>
                 </div>
             )}
