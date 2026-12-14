@@ -103,8 +103,8 @@ export default function BudgetPlanner() {
             )}
 
             {tab === "summary" && (
-                <div className="flex flex-row flex-wrap mt-4 p-3 bg-gray-100 rounded">
-                  <div className="w-3/12">
+                <div className="flex flex-col md:flex-row flex-wrap mt-4 p-3 bg-gray-100 rounded">
+                  <div data-testid="budget-summary-list" className="w-full md:w-3/12">
                     <ul className="mt-4">
                       {Object.entries(categoryTotals).map(([key, value]) => (
                           key !== "income" && (
@@ -116,7 +116,7 @@ export default function BudgetPlanner() {
                       ))}
                     </ul>
                   </div>
-                  <div className="w-8/12">
+                  <div data-testid="budget-summary-chart" className="w-full md:w-8/12">
                     <Doughnut data={data}/>
                   </div>
                 </div>

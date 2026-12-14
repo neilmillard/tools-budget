@@ -51,4 +51,26 @@ describe("BudgetPlanner Component", () => {
         expect(element).toContainHTML("<td class=\"text-md\" aria-label=\"expenses\"><b>£1000.00</b></td>")
         cleanup()
     });
+
+    test("stacks the summary list above the chart on mobile and keeps them side-by-side from md up", () => {
+        render(<BudgetPlanner />);
+        fireEvent.click(screen.getByText("Summary"));
+
+        const list = screen.getByTestId("budget-summary-list");
+        const chart = screen.getByTestId("budget-summary-chart");
+
+        // Mobile: both panels take the full width, so the list (which comes first
+        // in the markup) stacks above the chart instead of squashing it.
+        expect(list.className).toContain("w-full");
+        expect(chart.className).toContain("w-full");
+
+        // Desktop (md and up): the original side-by-side proportions are preserved.
+        expect(list.className).toContain("md:w-3/12");
+        expect(chart.className).toContain("md:w-8/12");
+
+        const row = list.parentElement;
+        expect(row?.className).toContain("flex-col");
+        expect(row?.className).toContain("md:flex-row");
+        cleanup()
+    });
 });
